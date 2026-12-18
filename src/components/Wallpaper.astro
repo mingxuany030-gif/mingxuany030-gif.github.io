@@ -1,0 +1,77 @@
+---
+import { url } from "../utils/url-utils";
+---
+
+<!-- Japan Summer Tram, Wallpaper Engine 3252025555. Keep outside Swup's page container. -->
+<video id="wallpaper" aria-hidden="true" muted loop playsinline preload="none"
+    poster={url("/wallpaper/summer-tram.webp")}
+    data-src={url("/wallpaper/summer-tram.mp4")}></video>
+
+<script>
+    const video = document.querySelector<HTMLVideoElement>("#wallpaper")!;
+    const toggle = document.querySelector<HTMLButtonElement>("#wallpaper-toggle")!;
+    const desktop = matchMedia("(min-width: 768px)");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let enabled = !reduced.matches && localStorage.getItem("wallpaperPaused") !== "true";
+
+    function updateButton() {
+        const label = video.paused ? "播放动态背景" : "暂停动态背景";
+        toggle.title = label;
+        toggle.setAttribute("aria-label", label);
+        toggle.classList.toggle("playing", !video.paused);
+    }
+
+    function syncPlayback() {
+        toggle.hidden = !desktop.matches;
+        if (!enabled || !desktop.matches || document.hidden) {
+            video.pause();
+            return;
+        }
+        if (!video.src) video.src = video.dataset.src!;
+        video.muted = true;
+        video.play().catch(updateButton);
+    }
+
+    toggle.addEventListener("click", () => {
+        enabled = video.paused;
+        localStorage.setItem("wallpaperPaused", String(!enabled));
+        syncPlayback();
+    });
+    video.addEventListener("play", updateButton);
+    video.addEventListener("pause", updateButton);
+    desktop.addEventListener("change", syncPlayback);
+    document.addEventListener("visibilitychange", syncPlayback);
+    reduced.addEventListener("change", () => {
+        enabled = !reduced.matches && localStorage.getItem("wallpaperPaused") !== "true";
+        syncPlayback();
+    });
+    syncPlayback();
+</script>
+
+<style is:global>
+    #wallpaper {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        opacity: 0.91;
+    }
+    .dark #wallpaper { opacity: 0.64; }
+    #wallpaper-toggle[hidden],
+    #wallpaper-toggle.playing .play-icon,
+    #wallpaper-toggle:not(.playing) .pause-icon { display: none; }
+
+    #main-grid .card-base, #navbar .card-base, .footer > :last-child, #toc:not(:empty) {
+        background-color: color-mix(in srgb, var(--card-bg) 88%, transparent);
+        backdrop-filter: blur(12px);
+    }
+    .footer > :first-child { display: none; }
+    .footer > :last-child {
+        width: fit-content;
+        margin: 2rem auto;
+        padding: 0.75rem 1.5rem;
+    }
+    #toc:not(:empty) { border-radius: var(--radius-large); }
+</style>
